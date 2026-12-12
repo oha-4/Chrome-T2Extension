@@ -7,6 +7,8 @@
  * failed matrix attempt.
  */
 import { LoginFailure, reachMatrixForm } from '../background/login'
+import { describePage, parsePage } from '../portal/pages'
+import { PASSWORD_FORM_URL } from '../portal/urls'
 import { installLoginRequestHeaders } from '../background/requestHeaders'
 import { LoginStep } from '../runtime/messages'
 import { Account } from '../storage/Account'
@@ -29,6 +31,10 @@ export type ProbeResult = {
   error?: string
   coordinates?: string[]
   fieldNames?: string[]
+  /** GetAccess let us in after the password alone. */
+  loggedInWithoutMatrix?: boolean
+  /** What the login form URL returns once the password has been accepted. */
+  reentry?: string
   requests: ProbeRequest[]
   pages: ProbePage[]
 }
@@ -77,6 +83,18 @@ globalThis.fetch = async (...args: Parameters<typeof fetch>) => {
   return response
 }
 
+/**
+ * A user who reloads or comes back mid-login starts over from the password
+ * form URL while the server still holds the half-done session. Record what
+ * that URL serves in this state. Only a GET: no answers are sent.
+ */
+const describeReentry = async () => {
+  const response = await originalFetch(PASSWORD_FORM_URL, {
+    credentials: 'include',
+  })
+  return describePage(parsePage(await response.text(), response.url))
+}
+
 const probe = async (account: Account): Promise<ProbeResult> => {
   const steps: LoginStep[] = []
   requests.length = 0
@@ -87,21 +105,25 @@ const probe = async (account: Account): Promise<ProbeResult> => {
   })
   try {
     await installLoginRequestHeaders()
-    const challenge = await reachMatrixForm(account, (step) => steps.push(step))
+    const reached = await reachMatrixForm(account, (step) => steps.push(step))
+    if (reached.kind === 'LOGGED_IN') {
+      return { ok: true, steps, loggedInWithoutMatrix: true, ...recorded() }
+    }
     return {
       ok: true,
       steps,
-      coordinates: challenge.coordinates.map(
+      coordinates: reached.coordinates.map(
         ({ column, row }) => `${String.fromCharCode(65 + column)}${row + 1}`,
       ),
-      fieldNames: Object.keys(challenge.fields),
+      fieldNames: Object.keys(reached.fields),
+      reentry: await describeReentry(),
       ...recorded(),
     }
   } catch (error) {
     return {
       ok: false,
       steps,
-      error: error instanceof LoginFailure ? error.code : String(error),
+      error: error instanceof LoginFailure ? error.message : String(error),
       ...recorded(),
     }
   }

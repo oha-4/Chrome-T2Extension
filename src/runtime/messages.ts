@@ -24,7 +24,7 @@ export type LoginError =
 export type LoginEvent =
   | { type: 'STEP'; step: LoginStep }
   | { type: 'DONE' }
-  | { type: 'ERROR'; error: LoginError }
+  | { type: 'ERROR'; error: LoginError; detail?: string }
 
 export const LOGIN_PORT_NAME = 'login'
 

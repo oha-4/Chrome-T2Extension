@@ -95,6 +95,72 @@ test.describe('auto login', () => {
           '想定外の画面が表示されました。手動でログインしてください',
         ),
       ).toBeVisible()
+      // The toast says where it stopped, for bug reports.
+      await expect(
+        page.getByText(
+          'after password: OTHER "Change password" portal.nap.gsic.titech.ac.jp/GetAccess/ChangePassword',
+        ),
+      ).toBeVisible()
+    })
+  })
+})
+
+test.describe('when the portal skips the matrix for this browser', () => {
+  test.use({ scenario: 'skip-matrix' })
+
+  test('logs in after the password alone', async ({
+    context,
+    worker,
+    portal,
+  }) => {
+    await seedCredentials(worker, credentials)
+    const page = await context.newPage()
+    await page.goto(`${PORTAL}/`)
+    await expect(page).toHaveURL(`${PORTAL}/GetAccess/ResourceList`)
+    await expect(page.locator('body')).toContainText('LOGGED_IN')
+    expect(portal.requests.filter((r) => r.template === 'idg_key')).toEqual([])
+  })
+})
+
+test.describe('when OTP or a token is registered too', () => {
+  test.describe('and the matrix is one of the methods', () => {
+    test.use({ scenario: 'otp-select' })
+
+    test('chooses the matrix and logs in', async ({
+      context,
+      worker,
+      portal,
+    }) => {
+      await seedCredentials(worker, credentials)
+      const page = await context.newPage()
+      await page.goto(`${PORTAL}/`)
+      await expect(page).toHaveURL(`${PORTAL}/GetAccess/ResourceList`)
+      await expect(page.locator('body')).toContainText('LOGGED_IN')
+
+      const posts = portal.requests.filter((r) => r.method === 'POST')
+      expect(posts.map((r) => r.template)).toEqual([
+        'userpass_key',
+        'otp_select',
+        'idg_key',
+      ])
+      expect(posts[2].fields).toContain('message6')
+    })
+  })
+
+  test.describe('and the matrix is not among them', () => {
+    test.use({ scenario: 'otp-select-without-matrix' })
+
+    test('reports that the matrix is unavailable', async ({
+      context,
+      worker,
+    }) => {
+      await seedCredentials(worker, credentials)
+      const page = await context.newPage()
+      await page.goto(`${PORTAL}/`)
+      await expect(
+        page.getByText('マトリクス認証が利用できません'),
+      ).toBeVisible()
+      await expect(page).toHaveURL(`${PORTAL}/`)
     })
   })
 })
@@ -119,7 +185,10 @@ test.describe('probe build', () => {
       ['GET', 302],
       ['GET', 302],
       ['GET', 200],
+      // The password form URL once more, to report what it serves mid-login.
+      ['GET', 200],
     ])
+    expect(result.reentry).toMatch(/^PASSWORD_FORM /)
     // The whole point of the probe: no matrix answers ever reach the server.
     expect(portal.requests.filter((r) => r.template === 'idg_key')).toEqual([])
   })
@@ -129,6 +198,6 @@ test.describe('probe build', () => {
       (account) => (globalThis as any).t2Probe(account),
       { ...ACCOUNT, password: 'wrong' },
     )
-    expect(result.error).toBe('PASSWORD_INCORRECT')
+    expect(result.error).toMatch(/^PASSWORD_INCORRECT/)
   })
 })

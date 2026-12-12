@@ -41,6 +41,21 @@ export type Scenario =
   | 'matrix'
   /** After the password, the Router sends the user to change it. */
   | 'password-change'
+  /**
+   * The browser has passed the matrix before, and GetAccess lets it in
+   * after the password alone: the Router leads to the resource list.
+   */
+  | 'skip-matrix'
+  /**
+   * The user has OTP or a soft token registered too: after the password,
+   * GetAccess asks which method to use. The matrix is one of the choices,
+   * but not the first.
+   */
+  | 'otp-select'
+  /** As otp-select, without the matrix among the choices. */
+  | 'otp-select-without-matrix'
+
+const OTP_SCENARIOS: Scenario[] = ['otp-select', 'otp-select-without-matrix']
 
 /** What the mock saw of a request. Form field names only, never values. */
 export type LoggedRequest = {
@@ -100,7 +115,7 @@ export const startMockPortal = async (options: {
     }
     const redirect = (
       location: string,
-      headers: Record<string, string> = {},
+      headers: Record<string, string | string[]> = {},
     ) => {
       res.writeHead(302, { Location: location, ...headers })
       res.end()
@@ -110,6 +125,12 @@ export const startMockPortal = async (options: {
     if (host === 'rp.nap.gsic.titech.ac.jp' && url.pathname === '/Router/') {
       if (!ssoTokens.has(cookies.GASTATE)) {
         return redirect(`${PORTAL}/portal.pl?GAREASONCODE=-1`)
+      }
+      if (options.scenario === 'skip-matrix') {
+        return redirect(`${PORTAL}/GetAccess/ResourceList`)
+      }
+      if (OTP_SCENARIOS.includes(options.scenario)) {
+        return redirect(`${PORTAL}/GetAccess/Login?Template=otp_select`)
       }
       return options.scenario === 'password-change'
         ? redirect(`${PORTAL}/GetAccess/ChangePassword`)
@@ -133,6 +154,23 @@ export const startMockPortal = async (options: {
         }
         return html(portalPage('portal.pl'))
       case 'GET /GetAccess/Login': {
+        if (url.searchParams.get('Template') === 'otp_select') {
+          if (session?.stage !== 'password') return html('session lost')
+          const methods = [
+            'OTPAuthOption',
+            ...(options.scenario === 'otp-select' ? ['GridAuthOption'] : []),
+            'TokenROAuthOption',
+          ]
+          return html(`<HTML><HEAD><TITLE>Entrust GetAccess</TITLE></HEAD><BODY>
+            <FORM NAME="login" METHOD="POST" ACTION="${PORTAL}/GetAccess/Login">
+            Select Label for OTP
+            <SELECT NAME="AUTHMETHOD">
+            ${methods.map((m) => `<OPTION VALUE="${m}">${m}`).join('\n')}
+            </SELECT>
+            <input type='hidden' name='Template' value="otp_select">
+            <input type='hidden' name='CSRFFormToken' value='${session.csrf}'>
+            </FORM></BODY></HTML>`)
+        }
         if (url.searchParams.get('Template') === 'idg_key') {
           if (session?.stage !== 'password') return html('session lost')
           return html(`<HTML><HEAD><TITLE>Entrust GetAccess</TITLE></HEAD><BODY>
@@ -173,20 +211,49 @@ export const startMockPortal = async (options: {
           ) {
             return redirect(`${PORTAL}/portal.pl?GAREASONCODE=-1`)
           }
-          session.stage = 'password'
+          session.stage =
+            options.scenario === 'skip-matrix' ? 'done' : 'password'
           const token = crypto.randomBytes(8).toString('hex')
           ssoTokens.add(token)
           return redirect(
             `${RP}/Router/?refurl=${PORTAL}/GetAccess/ResourceList`,
             {
-              'Set-Cookie': `GASTATE=${token}; Domain=titech.ac.jp; Path=/; Secure; HttpOnly`,
+              'Set-Cookie': [
+                `GASTATE=${token}; Domain=titech.ac.jp; Path=/; Secure; HttpOnly`,
+                ...(options.scenario === 'skip-matrix'
+                  ? [
+                      `AUTHED=${cookies.JSESSIONID}; Domain=titech.ac.jp; Path=/; Secure; HttpOnly`,
+                    ]
+                  : []),
+              ],
             },
+          )
+        }
+        if (
+          body.get('Template') === 'otp_select' &&
+          session.stage === 'password'
+        ) {
+          if (body.get('AUTHMETHOD') !== 'GridAuthOption') {
+            return html(
+              '<TITLE>Entrust GetAccess</TITLE>Enter your one-time password',
+            )
+          }
+          return redirect(
+            `${PORTAL}/GetAccess/Login?Template=idg_key&AUTHMETHOD=IG`,
           )
         }
         if (
           body.get('Template') === 'idg_key' &&
           session.stage === 'password'
         ) {
+          // After the method choice, GetAccess expects to hear that no other
+          // method follows the matrix.
+          if (
+            OTP_SCENARIOS.includes(options.scenario) &&
+            body.get('message6') !== 'NoOtherIGAuthOption'
+          ) {
+            return html('<TITLE>Entrust GetAccess</TITLE>Authentication failed')
+          }
           const answers = [
             body.get('message3'),
             body.get('message4'),

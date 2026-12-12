@@ -9,12 +9,28 @@ export type FormFields = Record<string, string>
  * What the GetAccess server showed us. The login flow only needs to know
  * which of these it is looking at and the hidden fields to send back.
  */
-export type Page =
+export type Page = { url: string; title: string } & (
   | { kind: 'PASSWORD_FORM'; fields: FormFields }
   | { kind: 'OTP_METHOD_SELECT'; fields: FormFields; hasMatrix: boolean }
   | { kind: 'MATRIX_FORM'; fields: FormFields; coordinates: MatrixCoordinate[] }
   | { kind: 'LOGIN_REJECTED' }
   | { kind: 'OTHER' }
+)
+
+/** URL parameters worth showing when diagnosing a page; none carry secrets. */
+const DIAGNOSTIC_PARAMS = ['Template', 'AUTHMETHOD', 'GAREASONCODE', 'Message']
+
+/**
+ * A one-line description of a page for error reports: what we took it for,
+ * its title and where it was. Never form values.
+ */
+export const describePage = (page: Page): string => {
+  const url = new URL(page.url)
+  const params = DIAGNOSTIC_PARAMS.filter((name) => url.searchParams.has(name))
+    .map((name) => `${name}=${url.searchParams.get(name)}`)
+    .join('&')
+  return `${page.kind} "${page.title}" ${url.host}${url.pathname}${params ? `?${params}` : ''}`
+}
 
 const MATRIX_OPTION = 'GridAuthOption'
 
@@ -62,12 +78,17 @@ export const extractMatrixCoordinates = (html: string): MatrixCoordinate[] =>
 export const parsePage = (html: string, url: string): Page => {
   const text = stripScripts(html)
   const root = parseDocument(html)
+  const page = {
+    url,
+    title: root.querySelector('title')?.text.trim().replace(/\s+/g, ' ') ?? '',
+  }
 
   if (root.querySelector('input[name="usr_password"]')) {
-    return { kind: 'PASSWORD_FORM', fields: extractInputs(root) }
+    return { ...page, kind: 'PASSWORD_FORM', fields: extractInputs(root) }
   }
   if (text.includes('Select Label for OTP') || text.includes('Token Only')) {
     return {
+      ...page,
       kind: 'OTP_METHOD_SELECT',
       fields: extractOtpMethodFields(root),
       hasMatrix: root
@@ -77,14 +98,19 @@ export const parsePage = (html: string, url: string): Page => {
   }
   const coordinates = extractMatrixCoordinates(html)
   if (coordinates.length === 3) {
-    return { kind: 'MATRIX_FORM', fields: extractInputs(root), coordinates }
+    return {
+      ...page,
+      kind: 'MATRIX_FORM',
+      fields: extractInputs(root),
+      coordinates,
+    }
   }
   const { searchParams } = new URL(url)
   if (
     searchParams.get('Message') === 'fail' ||
     searchParams.has('GAREASONCODE')
   ) {
-    return { kind: 'LOGIN_REJECTED' }
+    return { ...page, kind: 'LOGIN_REJECTED' }
   }
-  return { kind: 'OTHER' }
+  return { ...page, kind: 'OTHER' }
 }

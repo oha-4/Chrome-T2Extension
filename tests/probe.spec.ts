@@ -32,11 +32,14 @@ test('reaches the matrix form on the real portal', async () => {
       if (r.location) lines.push(`              -> ${r.location}`)
     })
     lines.push('', `steps reached: ${result.steps.join(' -> ') || '(none)'}`)
-    if (result.ok) {
+    if (result.loggedInWithoutMatrix) {
+      lines.push('OK: logged in after the password alone (no matrix asked)')
+    } else if (result.ok) {
       lines.push(
         'OK: reached the matrix form',
         `matrix cells asked: ${result.coordinates?.join(', ')}`,
         `form fields: ${result.fieldNames?.join(', ')}`,
+        `password form URL afterwards: ${result.reentry}`,
       )
     } else {
       lines.push(`FAILED: ${result.error}`)
@@ -55,7 +58,9 @@ test('reaches the matrix form on the real portal', async () => {
     console.log(`\n${lines.join('\n')}\n`)
 
     expect(result.error).toBeUndefined()
-    expect(result.coordinates).toHaveLength(3)
+    if (!result.loggedInWithoutMatrix) {
+      expect(result.coordinates).toHaveLength(3)
+    }
   } finally {
     await context.close()
   }

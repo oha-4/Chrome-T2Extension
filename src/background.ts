@@ -29,8 +29,14 @@ chrome.runtime.onConnect.addListener(async (port) => {
     return
   }
   await installLoginRequestHeaders()
-  const error = await login(loaded.credentials, (step) =>
+  const failure = await login(loaded.credentials, (step) =>
     post({ type: 'STEP', step }),
   )
-  post(error ? { type: 'ERROR', error } : { type: 'DONE' })
+  if (failure) {
+    // Visible in the service worker's console, for bug reports.
+    console.warn('T2Extension login failed:', failure.message)
+    post({ type: 'ERROR', error: failure.code, detail: failure.detail })
+  } else {
+    post({ type: 'DONE' })
+  }
 })

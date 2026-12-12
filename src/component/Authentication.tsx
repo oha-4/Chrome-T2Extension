@@ -38,6 +38,11 @@ export const Authentication: React.FC = () => {
           toast.error(
             <div>
               <div>{t(`ERROR_${event.error}`)}</div>
+              {event.detail && (
+                <div style={{ fontSize: '0.75em', opacity: 0.7 }}>
+                  {event.detail}
+                </div>
+              )}
               {!ERRORS_WITHOUT_OPTIONS.includes(event.error) && (
                 <button
                   onClick={() => sendMessage({ type: 'OPEN_OPTIONS_PAGE' })}
