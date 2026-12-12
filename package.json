@@ -3,7 +3,7 @@
     "format": "prettier --write src",
     "build": "webpack",
     "watch": "webpack -w",
-    "build:chrome": "NODE_ENV=production webpack --env browser=chrome && zip -r dist-chrome.zip dist/",
+    "build:chrome": "NODE_ENV=production webpack --env browser=chrome && (cd dist && zip -r ../dist-chrome.zip .)",
     "build:firefox": "NODE_ENV=production webpack --env browser=firefox && (cd dist && zip -r ../dist-firefox.zip .)",
     "probe:login": "playwright test --project=real",
     "test": "playwright test --project=mock"
