@@ -56,7 +56,7 @@ test.describe('auto login', () => {
     await expect(page).toHaveURL(`${PORTAL}/`)
   })
 
-  test('reports a wrong matrix and does not retry in a loop', async ({
+  test('reports a wrong matrix, and tries again on reload', async ({
     context,
     worker,
   }) => {
@@ -70,11 +70,8 @@ test.describe('auto login', () => {
     await expect(page).toHaveURL(`${PORTAL}/`)
 
     await page.reload()
-    await expect(
-      page.getByText(
-        '直前の自動ログインに失敗したため、自動ログインを停止しました',
-      ),
-    ).toBeVisible()
+    await expect(page.getByText('認証に失敗しました')).toBeVisible()
+    await expect(page).toHaveURL(`${PORTAL}/`)
   })
 
   test('reports credentials that are not set', async ({ context }) => {

@@ -12,8 +12,7 @@
     "ERROR_MATRIX_INCORRECT": "Matrix code is incorrect",
     "ERROR_UNEXPECTED_PAGE": "Unexpected page. Please log in manually",
     "ERROR_INVALID_STATUS_CODE": "Status code is invalid",
-    "ERROR_AUTHENTICATE_FAILURE": "Failed to authenticate",
-    "ERROR_RECENTLY_ATTEMPTED": "Stopped auto login because the previous attempt failed"
+    "ERROR_AUTHENTICATE_FAILURE": "Failed to authenticate"
   },
   "Options": {
     "ACCOUNT": "Account",

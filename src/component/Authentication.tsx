@@ -15,21 +15,6 @@ const ERRORS_WITHOUT_OPTIONS: LoginError[] = [
   'UNEXPECTED_PAGE',
 ]
 
-const ATTEMPT_KEY = 't2extension:lastLoginAttempt'
-const RETRY_INTERVAL_MS = 30_000
-
-/**
- * A failed login can land us back on a portal page that starts another one.
- * Remember the last attempt in this tab so we stop instead of looping.
- */
-const markAttempt = (): boolean => {
-  const last = Number(sessionStorage.getItem(ATTEMPT_KEY) ?? 0)
-  const now = Date.now()
-  if (now - last < RETRY_INTERVAL_MS) return false
-  sessionStorage.setItem(ATTEMPT_KEY, String(now))
-  return true
-}
-
 /** Shows login progress as toasts while the background logs in. */
 export const Authentication: React.FC = () => {
   const translation = useTranslation()
@@ -67,11 +52,7 @@ export const Authentication: React.FC = () => {
       }
     }
 
-    if (markAttempt()) {
-      requestLogin(onEvent)
-    } else {
-      onEvent({ type: 'ERROR', error: 'RECENTLY_ATTEMPTED' })
-    }
+    requestLogin(onEvent)
   }, [])
 
   return <Toaster />

@@ -12,8 +12,7 @@
     "ERROR_MATRIX_INCORRECT": "マトリクスコードが違います",
     "ERROR_UNEXPECTED_PAGE": "想定外の画面が表示されました。手動でログインしてください",
     "ERROR_INVALID_STATUS_CODE": "不正なステータスコードです",
-    "ERROR_AUTHENTICATE_FAILURE": "認証に失敗しました",
-    "ERROR_RECENTLY_ATTEMPTED": "直前の自動ログインに失敗したため、自動ログインを停止しました"
+    "ERROR_AUTHENTICATE_FAILURE": "認証に失敗しました"
   },
   "Options": {
     "ACCOUNT": "アカウント",

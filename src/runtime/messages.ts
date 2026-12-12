@@ -19,8 +19,6 @@ export type LoginError =
   | 'UNEXPECTED_PAGE'
   | 'INVALID_STATUS_CODE'
   | 'AUTHENTICATE_FAILURE'
-  /** Raised by the content script itself: see Authentication.tsx. */
-  | 'RECENTLY_ATTEMPTED'
 
 /** Events the background posts on a login port, in order, ending with DONE or ERROR. */
 export type LoginEvent =
