@@ -49,6 +49,7 @@
   "permissions": [
     "clipboardRead",
     "clipboardWrite",
+    "declarativeNetRequestWithHostAccess",
     "storage"
   ],
   "host_permissions": [

@@ -2,3 +2,7 @@ node_modules
 dist
 dist-chrome.zip
 dist-firefox.zip
+dist-probe
+probe-output
+test-results
+playwright-report

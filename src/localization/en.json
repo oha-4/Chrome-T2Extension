@@ -7,9 +7,13 @@
     "ERROR_ACCOUNT_NOT_SET": "Account is not set",
     "ERROR_MATRIX_NOT_SET": "Matrix is not set",
     "ERROR_LOAD_FAILURE": "Failed to load account",
+    "ERROR_PASSWORD_INCORRECT": "Account or password is incorrect",
     "ERROR_MATRIX_UNAVAILABLE": "Matrix authentication is unavailable",
+    "ERROR_MATRIX_INCORRECT": "Matrix code is incorrect",
+    "ERROR_UNEXPECTED_PAGE": "Unexpected page. Please log in manually",
     "ERROR_INVALID_STATUS_CODE": "Status code is invalid",
-    "ERROR_AUTHENTICATE_FAILURE": "Failed to authenticate"
+    "ERROR_AUTHENTICATE_FAILURE": "Failed to authenticate",
+    "ERROR_RECENTLY_ATTEMPTED": "Stopped auto login because the previous attempt failed"
   },
   "Options": {
     "ACCOUNT": "Account",

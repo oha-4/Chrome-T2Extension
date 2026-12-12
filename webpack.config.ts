@@ -6,6 +6,8 @@ type BrowserTarget = 'chrome' | 'firefox'
 
 interface BuildEnv {
   browser?: BrowserTarget
+  /** Build for scripts/probe-login.mjs into dist-probe/. */
+  probe?: boolean
 }
 
 const config = (env: BuildEnv): Configuration => {
@@ -17,11 +19,11 @@ const config = (env: BuildEnv): Configuration => {
       options: './src/options.tsx',
       authenticate: './src/authenticate.tsx',
       redirect: './src/redirect.ts',
-      background: './src/background.ts',
+      background: env.probe ? './src/testing/probe.ts' : './src/background.ts',
       login_vpn: './src/login_vpn.ts',
     },
     output: {
-      path: `${__dirname}/dist`,
+      path: `${__dirname}/${env.probe ? 'dist-probe' : 'dist'}`,
       publicPath: './',
       filename: 'js/[name].js',
     },
@@ -47,7 +49,19 @@ const config = (env: BuildEnv): Configuration => {
         ],
       }),
       new CopyPlugin({
-        patterns: [`${browserTarget}/manifest.json`],
+        patterns: [
+          {
+            from: `${browserTarget}/manifest.json`,
+            // The probe records its own requests with webRequest.
+            transform: env.probe
+              ? (content) => {
+                  const manifest = JSON.parse(content.toString())
+                  manifest.permissions.push('webRequest')
+                  return JSON.stringify(manifest, null, 2)
+                }
+              : undefined,
+          },
+        ],
       }),
       new HtmlWebpackPlugin({
         template: './src/index.html',
