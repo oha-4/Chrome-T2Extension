@@ -7,7 +7,10 @@
     "ERROR_ACCOUNT_NOT_SET": "アカウントが設定されていません",
     "ERROR_MATRIX_NOT_SET": "マトリクスが設定されていません",
     "ERROR_LOAD_FAILURE": "アカウントの読み込みに失敗しました",
+    "ERROR_PASSWORD_INCORRECT": "アカウントまたはパスワードが違います",
     "ERROR_MATRIX_UNAVAILABLE": "マトリクス認証が利用できません",
+    "ERROR_MATRIX_INCORRECT": "マトリクスコードが違います",
+    "ERROR_UNEXPECTED_PAGE": "想定外の画面が表示されました。手動でログインしてください",
     "ERROR_INVALID_STATUS_CODE": "不正なステータスコードです",
     "ERROR_AUTHENTICATE_FAILURE": "認証に失敗しました"
   },

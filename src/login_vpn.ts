@@ -1,4 +1,4 @@
-import { accountBucket } from './storage/Accout'
+import { accountBucket } from './storage/Account'
 
 const main = async () => {
   const account = await accountBucket.get()

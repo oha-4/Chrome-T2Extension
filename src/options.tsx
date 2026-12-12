@@ -20,7 +20,7 @@ import {
 } from '@chakra-ui/react'
 import { useTranslation } from 'react-i18next'
 import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai'
-import { accountBucket } from './storage/Accout'
+import { accountBucket } from './storage/Account'
 import { Matrix, matrixBucket } from './storage/Matrix'
 
 type MatrixValue = Matrix['value']
